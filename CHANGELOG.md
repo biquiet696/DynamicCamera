@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+* Shake starts at 225 km/h (140 mph) and grows up to full strength at 320 km/h (200 mph); strength 0.45 degrees (was 0.35).
+
 ## 0.2.0
 * Stronger, quicker roll after the first in-game test: 5 degrees per g (was 3), up to 6 degrees (was 4), smoothing 0.25 s (was 0.35).
 * Shake starts at 120 km/h and is full at 250 km/h (was 160 and 320), strength 0.35 degrees (was 0.25): the old range was above most cars' top speed.

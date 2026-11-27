@@ -3,7 +3,7 @@
 Camera roll in turns and camera shake at speed for **Need for Speed: Most Wanted (2005) v1.3**.
 It's an ASI plugin. Settings are in `DynamicCamera.ini` (comments in Russian).
 
-> Status: **0.2.0, test build.** The defaults are meant to be subtle and still need tuning in game.
+> Status: **0.2.1, test build.** The defaults are meant to be subtle and still need tuning in game.
 
 ## What it does
 

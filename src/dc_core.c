@@ -93,9 +93,9 @@ void dc_defaults(dc_settings *s)
     s->roll_full_speed = 90.0f;
     s->roll_direction = 1.0f;
     s->shake_on = 1;
-    s->shake_strength = 0.35f;
-    s->shake_start_speed = 120.0f;
-    s->shake_full_speed = 250.0f;
+    s->shake_strength = 0.45f;
+    s->shake_start_speed = 225.0f;
+    s->shake_full_speed = 320.0f;
     s->shake_frequency = 1.0f;
 }
 
