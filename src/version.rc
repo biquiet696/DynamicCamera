@@ -1,0 +1,29 @@
+#include "version.h"
+1 VERSIONINFO
+FILEVERSION     DC_VERSION_MAJOR, DC_VERSION_MINOR, DC_VERSION_PATCH, 0
+PRODUCTVERSION  DC_VERSION_MAJOR, DC_VERSION_MINOR, DC_VERSION_PATCH, 0
+FILEFLAGSMASK   0x3F
+FILEFLAGS       0
+FILEOS          0x40004
+FILETYPE        2
+FILESUBTYPE     0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName",      "biquiet696"
+      VALUE "FileDescription",  "Dynamic Camera - camera roll in turns and speed shake for NFS Most Wanted (2005) v1.3"
+      VALUE "FileVersion",      DC_VERSION_STR
+      VALUE "InternalName",     "DynamicCamera"
+      VALUE "LegalCopyright",   "Copyright (C) 2026 biquiet696. GPL-3.0-or-later."
+      VALUE "OriginalFilename", "DynamicCamera.asi"
+      VALUE "ProductName",      "Dynamic Camera"
+      VALUE "ProductVersion",   DC_VERSION_STR
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
