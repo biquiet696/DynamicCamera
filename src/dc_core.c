@@ -86,16 +86,16 @@ static void turn(float m[4][4], int a, int b, float deg)
 void dc_defaults(dc_settings *s)
 {
     s->roll_on = 1;
-    s->roll_strength = 3.0f;
-    s->roll_max = 4.0f;
-    s->roll_smoothing = 0.35f;
+    s->roll_strength = 5.0f;
+    s->roll_max = 6.0f;
+    s->roll_smoothing = 0.25f;
     s->roll_min_speed = 30.0f;
     s->roll_full_speed = 90.0f;
     s->roll_direction = 1.0f;
     s->shake_on = 1;
-    s->shake_strength = 0.25f;
-    s->shake_start_speed = 160.0f;
-    s->shake_full_speed = 320.0f;
+    s->shake_strength = 0.35f;
+    s->shake_start_speed = 120.0f;
+    s->shake_full_speed = 250.0f;
     s->shake_frequency = 1.0f;
 }
 

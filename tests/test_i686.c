@@ -23,7 +23,7 @@ void _start(void)
 {
     int bad = 0, r30 = (int)(run(30) * 1000), r144 = (int)(run(144) * 1000);
     puts_("i686 x87: roll x1000 at 30 fps "); puti(r30); puts_(", at 144 fps "); puti(r144); puts_("\n");
-    bad |= r30 < 2350 || r30 > 2450 || r144 < 2350 || r144 > 2450;
+    bad |= r30 < 3950 || r30 > 4050 || r144 < 3950 || r144 > 4050;
     int e = (int)(dc_exp(-1.0f) * 1000000); puts_("exp(-1) x1e6 "); puti(e); puts_("\n"); bad |= e < 367870 || e > 367890;
     puts_(bad ? "FAILED\n" : "ok\n");
     sys3(1, bad, 0, 0);

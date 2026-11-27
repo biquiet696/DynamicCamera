@@ -47,10 +47,10 @@ int main(void)
     CHECK(fabsf(dc_sqrt(2.0f) - 1.41421356f) < 1e-6f, "sqrt");
 
     dc_defaults(&s); s.shake_on = 0;
-    /* 100 km/h right turn at 0.8 g: roll = 3 deg/g * 0.8 = 2.4 deg, into the turn */
+    /* 100 km/h right turn at 0.8 g: roll = 5 deg/g * 0.8 = 4.0 deg, into the turn */
     float r60 = run(&s, 27.78f, 0.8f * 9.81f, 60, 3, 1, &o, m);
     printf("right turn 0.8 g, 60 fps: roll %.3f deg, side g %.3f\n", r60, o.lat_g);
-    CHECK(fabsf(r60 - 2.4f) < 0.1f, "roll magnitude %.3f", r60);
+    CHECK(fabsf(r60 - 4.0f) < 0.1f, "roll magnitude %.3f", r60);
     /* screen check: a point ahead-right on the horizon must move UP when leaning into a right turn */
     {
         float mm[4][4], p[3] = { 10, -5, 0 }, q[3]; cam(mm);
@@ -75,8 +75,8 @@ int main(void)
     /* left turn gives the opposite sign; direction -1 flips; max clamps; slow speed fades */
     float rl = run(&s, 27.78f, -0.8f * 9.81f, 60, 3, 1, &o, 0);
     CHECK(fabsf(rl + r60) < 0.05f, "left turn %.3f", rl);
-    s.roll_direction = -1; CHECK(run(&s, 27.78f, 0.8f * 9.81f, 60, 3, 1, &o, 0) < -2.3f, "direction -1"); s.roll_direction = 1;
-    CHECK(fabsf(run(&s, 40.0f, 3.0f * 9.81f, 60, 3, 1, &o, 0) - 4.0f) < 0.05f, "clamped to MaxAngle");
+    s.roll_direction = -1; CHECK(run(&s, 27.78f, 0.8f * 9.81f, 60, 3, 1, &o, 0) < -3.9f, "direction -1"); s.roll_direction = 1;
+    CHECK(fabsf(run(&s, 40.0f, 3.0f * 9.81f, 60, 3, 1, &o, 0) - 6.0f) < 0.05f, "clamped to MaxAngle");
     CHECK(fabsf(run(&s, 5.0f, 0.8f * 9.81f, 60, 3, 1, &o, 0)) < 0.01f, "no roll at 18 km/h");
     CHECK(fabsf(run(&s, 27.78f, 0.8f * 9.81f, 60, 3, 0, &o, 0)) < 0.01f, "off for other cameras");
     /* time to reach 90 %% */
@@ -86,9 +86,9 @@ int main(void)
             float vel[3] = { v * cosf(ang), -v * sinf(ang), 0 }; cam(m);
             float c = cosf(ang), sn = sinf(ang); float cx[3] = {-sn,-c,0}, cz[3] = {c,-sn,0};
             for (int k = 0; k < 3; k++) { m[k][0] = cx[k]; m[k][1] = k == 2; m[k][2] = cz[k]; }
-            dc_step(&st, &s, dt, vel, v, 1, m, &o); if (o.roll > 2.16f) hit = 1; }
+            dc_step(&st, &s, dt, vel, v, 1, m, &o); if (o.roll > 3.6f) hit = 1; }
         printf("90%% of the roll after %.2f s\n", t);
-        CHECK(t > 0.4f && t < 1.6f, "response time");
+        CHECK(t > 0.3f && t < 1.2f, "response time");
     }
     /* teleport: a 200 km/h jump in velocity must not kick the camera */
     {
@@ -98,7 +98,7 @@ int main(void)
         printf("teleport: max roll %.4f deg\n", mx);
         CHECK(mx < 0.01f, "teleport ignored");
     }
-    /* shake: bounded, smooth, scales with speed */
+    /* shake: bounded, smooth, scales with speed (0.35 deg at 250 km/h and above) */
     dc_defaults(&s); s.roll_on = 0;
     {
         dc_state st; dc_reset(&st); float mx = 0, step = 0, prev = 0; int first = 1;
@@ -107,12 +107,12 @@ int main(void)
             if (i > 300) { if (fabsf(o.pitch) > mx) mx = fabsf(o.pitch); if (!first && fabsf(o.pitch - prev) > step) step = fabsf(o.pitch - prev); first = 0; }
             prev = o.pitch; }
         printf("shake at 330 km/h: max pitch %.3f deg, max change per frame %.4f deg\n", mx, step);
-        CHECK(mx > 0.12f && mx <= 0.2501f, "shake amplitude");
-        CHECK(step < 0.1f, "shake smooth");
+        CHECK(mx > 0.17f && mx <= 0.3501f, "shake amplitude");
+        CHECK(step < 0.14f, "shake smooth");
         dc_reset(&st); mx = 0;
-        for (int i = 0; i < 600; i++) { float v = 120 / 3.6f, vel[3] = { v, 0, 0 };
+        for (int i = 0; i < 600; i++) { float v = 110 / 3.6f, vel[3] = { v, 0, 0 };
             cam(m); dc_step(&st, &s, 1/60.f, vel, v, 1, m, &o); if (fabsf(o.pitch) > mx) mx = fabsf(o.pitch); }
-        CHECK(mx < 1e-4f, "no shake at 120 km/h (%.5f)", mx);
+        CHECK(mx < 1e-4f, "no shake at 110 km/h (%.5f)", mx);
     }
     /* NaN dt and huge dt are survived */
     { dc_state st; dc_reset(&st); float vel[3] = {30,0,0}; cam(m);

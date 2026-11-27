@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+* Stronger, quicker roll after the first in-game test: 5 degrees per g (was 3), up to 6 degrees (was 4), smoothing 0.25 s (was 0.35).
+* Shake starts at 120 km/h and is full at 250 km/h (was 160 and 320), strength 0.35 degrees (was 0.25): the old range was above most cars' top speed.
+* Camera numbers confirmed in game: 0 bumper, 1 hood, 2 near chase, 3 far chase.
+
 ## 0.1.0 - first test build
 * Roll in turns from sideways g, faded in by speed, limited and smoothed.
 * Shake at speed (smooth sine waves on pitch, yaw and roll).
