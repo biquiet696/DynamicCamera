@@ -7,6 +7,9 @@
  * through cave_cam first. The cave adds a small rotation in view space to that matrix (a local
  * of Update) and then continues into the original function. Every other camera (NIS, replay
  * cameras, menus, the rear-view mirror, photo mode) never passes through it.
+ *
+ * Release builds write no log. Development builds (./build.sh dev, DC_DEV) write DynamicCamera.log
+ * and honour Debug = 1 in the ini (speed, sideways g and the applied angles once a second).
  */
 #include "win32.h"
 #include "version.h"
@@ -61,21 +64,27 @@ static struct {
     int   enabled;          /* [GENERAL] Enabled */
     int   toggle_key;       /* virtual-key code, 0 = none */
     DWORD pov_mask;         /* bit n = camera n gets the effects */
+#ifdef DC_DEV
     int   debug;
+#endif
 } G;
 
 static dc_state ST;
 static int   g_on = 1;      /* toggled by the key */
-static int   g_key_was_down, g_last_pov = -1, g_first = 1;
+static int   g_key_was_down;
+static char  g_ini[320];
+#ifdef DC_DEV
+static int   g_last_pov = -1, g_first = 1;
 static float g_debug_timer;
-
-static char g_ini[320], g_logp[320];
+static char  g_logp[320];
 static HANDLE g_log = INVALID_HANDLE_VALUE;
+#endif
 
 static DWORD str_len(const char *s) { DWORD n = 0; while (s[n]) n++; return n; }
 static void str_copy(char *d, DWORD cap, const char *s) { DWORD i = 0; if (!cap) return; while (s[i] && i + 1 < cap) { d[i] = s[i]; i++; } d[i] = 0; }
 static void str_cat(char *d, DWORD cap, const char *s) { DWORD n = str_len(d); if (n < cap) str_copy(d + n, cap - n, s); }
 
+#ifdef DC_DEV
 static void log_line(const char *f, ...)
 {
     char body[700], line[800];
@@ -91,6 +100,9 @@ static void log_line(const char *f, ...)
     wvsprintfA(line, "%02u:%02u:%02u [DynamicCamera] %s\r\n", (va_list_t)a);
     WriteFile(g_log, line, str_len(line), &w, 0);
 }
+#else
+#define log_line(...) ((void)0)
+#endif
 
 static int ini_int(const char *sec, const char *key, int def)
 {
@@ -143,6 +155,7 @@ static int ini_hex(const char *sec, const char *key, int def)
     return any ? v : def;
 }
 
+#ifdef DC_DEV
 static int f2i(float f)
 {
     unsigned short cw, tr;
@@ -160,6 +173,7 @@ static int f2i(float f)
     return r;
 }
 #define X100(v) (f2i((v) * 100.0f))
+#endif
 
 static void load_settings(void)
 {
@@ -167,7 +181,9 @@ static void load_settings(void)
     G.enabled    = ini_int("GENERAL", "Enabled", 1);
     G.toggle_key = ini_hex("GENERAL", "ToggleKey", 0x24);
     G.pov_mask   = ini_list("GENERAL", "Cameras", (1u << 2) | (1u << 3));
+#ifdef DC_DEV
     G.debug      = ini_int("GENERAL", "Debug", 0);
+#endif
 
     S.roll_on           = ini_int("ROLL", "Enabled", 1);
     S.roll_strength     = ini_float("ROLL", "Strength", S.roll_strength);
@@ -208,10 +224,12 @@ void __cdecl dc_frame(float dt, const BYTE *mover, float *matrix)
     if (!anchor) return;
     pov = *(const int *)(mover + MOVER_POV);
 
+#ifdef DC_DEV
     if (pov != g_last_pov) {
         log_line("camera %d - effects %s", pov, (pov >= 0 && pov < 32 && (G.pov_mask >> pov & 1)) ? "on" : "off");
         g_last_pov = pov;
     }
+#endif
     if (G.toggle_key) {
         int down = (GetAsyncKeyState(G.toggle_key) & 0x8000) != 0;
         if (down && !g_key_was_down) { g_on = !g_on; log_line("toggle key: effects %s", g_on ? "on" : "off"); }
@@ -221,6 +239,7 @@ void __cdecl dc_frame(float dt, const BYTE *mover, float *matrix)
 
     dc_step(&ST, &S, dt, (const float *)(anchor + ANCHOR_VEL), *(const float *)(anchor + ANCHOR_SPEED), want,
             (float (*)[4])matrix, &o);
+#ifdef DC_DEV
 
     if (g_first) {
         g_first = 0;
@@ -235,6 +254,9 @@ void __cdecl dc_frame(float dt, const BYTE *mover, float *matrix)
                      X100(o.shake), X100(o.pitch), X100(o.yaw), X100(o.dx), X100(o.dy));
         }
     }
+#else
+    (void)o;
+#endif
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -254,7 +276,9 @@ static void paths(HMODULE self)
     for (i = 0; i < n; i++) if (dir[i] == '\\' || dir[i] == '/') cut = i + 1;
     dir[cut] = 0;
     str_copy(g_ini, sizeof(g_ini), dir); str_cat(g_ini, sizeof(g_ini), "DynamicCamera.ini");
+#ifdef DC_DEV
     str_copy(g_logp, sizeof(g_logp), dir); str_cat(g_logp, sizeof(g_logp), "DynamicCamera.log");
+#endif
 }
 
 static void startup(HMODULE self)
@@ -265,7 +289,9 @@ static void startup(HMODULE self)
     LONG rel;
 
     paths(self);
+#ifdef DC_DEV
     g_log = CreateFileA(g_logp, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+#endif
     log_line("=== Dynamic Camera " DC_VERSION_STR " ===");
 
     nt = base + *(DWORD *)(base + 0x3C);
@@ -281,7 +307,7 @@ static void startup(HMODULE self)
         if (site[i] != k_site_orig[i]) {
             log_line("game code at %08lX was changed by another plugin - nothing changed", SITE_CALL);
             message("Another plugin already changed the game's driving camera code (0x47DDFE).\n\n"
-                    "Dynamic Camera did not change anything. See DynamicCamera.log.");
+                    "Dynamic Camera did not change anything.");
             return;
         }
 
@@ -296,6 +322,7 @@ static void startup(HMODULE self)
     VirtualProtect((void *)SITE_CALL, 5, old, &old);
     FlushInstructionCache(GetCurrentProcess(), (void *)SITE_CALL, 5);
 
+#ifdef DC_DEV
     log_line("roll: %s, %d.%02d deg per g, max %d.%02d deg, smoothing %d ms, %d..%d km/h, direction %d",
              S.roll_on ? "on" : "off", X100(S.roll_strength) / 100, X100(S.roll_strength) % 100,
              X100(S.roll_max) / 100, X100(S.roll_max) % 100, f2i(S.roll_smoothing * 1000.0f),
@@ -305,6 +332,7 @@ static void startup(HMODULE self)
              f2i(S.shake_start_speed), f2i(S.shake_full_speed), X100(S.shake_frequency));
     log_line("cameras mask %08lX, toggle key 0x%02X, debug %d", G.pov_mask, G.toggle_key, G.debug);
     log_line("hooked the driving camera at %08lX", SITE_CALL);
+#endif
 }
 
 BOOL WINAPI DllMain(HMODULE self, DWORD reason, void *reserved)
@@ -313,9 +341,12 @@ BOOL WINAPI DllMain(HMODULE self, DWORD reason, void *reserved)
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(self);
         startup(self);
-    } else if (reason == DLL_PROCESS_DETACH && g_log != INVALID_HANDLE_VALUE) {
+    }
+#ifdef DC_DEV
+    else if (reason == DLL_PROCESS_DETACH && g_log != INVALID_HANDLE_VALUE) {
         CloseHandle(g_log);
         g_log = INVALID_HANDLE_VALUE;
     }
+#endif
     return TRUE;
 }

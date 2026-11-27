@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<!-- Source of assets/poster.png (1920x1080). Background: in-game frame (assets/shot.png, HUD cropped out).
+     Fonts: Anton, Poppins. Render: python3 render.py poster.html poster.png -->
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: A; src: url('file:///usr/share/fonts/truetype/google-fonts/ofl/anton/Anton-Regular.ttf'); }
+  @font-face { font-family: P; src: url('file:///usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf'); font-weight: 700; }
+  @font-face { font-family: P; src: url('file:///usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf'); font-weight: 500; }
+  @font-face { font-family: P; src: url('file:///usr/share/fonts/truetype/google-fonts/Poppins-Regular.ttf'); font-weight: 400; }
+  :root { --amber: #f5a623; --ink: #07080c; }
+  html, body { margin: 0; padding: 0; }
+  body { width: 1920px; height: 1080px; overflow: hidden; position: relative; background: var(--ink);
+         font-family: P, sans-serif; color: #fff; }
+
+  /* the scene: tilted like the camera leaning into a turn, with a shaken double image */
+  .scene { position: absolute; left: 600px; top: 0; width: 1320px; height: 1080px; overflow: hidden; }
+  .shot, .ghost { position: absolute; left: -90px; top: -110px; width: 1500px; height: 1300px;
+                  background: url('shot.png') 50% 38% / cover no-repeat; transform-origin: 50% 47%; }
+  .shot  { transform: rotate(-6deg); filter: saturate(1.08) contrast(1.06); }
+  .ghost { transform: translate(14px, -9px) rotate(-6.7deg); opacity: .3; mix-blend-mode: screen; filter: blur(1.5px); }
+  .fadeL { position: absolute; left: 0; top: 0; bottom: 0; width: 720px;
+           background: linear-gradient(90deg, var(--ink) 0%, var(--ink) 8%, rgba(7,8,12,.85) 30%, rgba(7,8,12,.45) 62%, rgba(7,8,12,0) 100%); }
+  .fadeB { position: absolute; left: 0; right: 0; bottom: 0; height: 300px;
+           background: linear-gradient(0deg, rgba(7,8,12,.95) 0%, rgba(7,8,12,.55) 45%, rgba(7,8,12,0) 100%); }
+  .fadeT { position: absolute; left: 0; right: 0; top: 0; height: 160px;
+           background: linear-gradient(180deg, rgba(7,8,12,.7) 0%, rgba(7,8,12,0) 100%); }
+  .vign  { position: absolute; inset: 0 0 0 -300px; box-shadow: inset 0 0 220px 40px rgba(0,0,0,.65); }
+
+  /* horizon guides */
+  .level { position: absolute; left: 820px; right: 60px; top: 470px; border-top: 2px dashed rgba(255,255,255,.55); }
+  .levtag { position: absolute; right: 70px; top: 440px; font: 500 18px P; letter-spacing: 3px; color: rgba(255,255,255,.75); }
+  .roll { position: absolute; left: 820px; width: 1040px; top: 470px; height: 0; border-top: 3px solid var(--amber);
+          transform: rotate(-6deg); transform-origin: 50% 0; box-shadow: 0 0 18px rgba(245,166,35,.7); }
+  .angle { position: absolute; left: 1585px; top: 345px; font: 400 64px A; color: var(--amber);
+           text-shadow: 0 4px 20px rgba(0,0,0,.7); }
+  .angle small { display: block; font: 500 17px P; letter-spacing: 3px; color: #fff; margin-top: -4px; }
+
+  /* viewfinder */
+  .vf { position: absolute; width: 46px; height: 46px; border-color: rgba(255,255,255,.8); border-style: solid; }
+  .vf.tl { left: 900px; top: 70px;  border-width: 3px 0 0 3px; }
+  .vf.tr { right: 70px; top: 70px;  border-width: 3px 3px 0 0; }
+  .vf.bl { left: 900px; bottom: 70px; border-width: 0 0 3px 3px; }
+  .vf.br { right: 70px; bottom: 70px; border-width: 0 3px 3px 0; }
+  .hud { position: absolute; right: 96px; bottom: 96px; text-align: right; font: 500 18px P; letter-spacing: 2px;
+         color: rgba(255,255,255,.85); line-height: 1.7; }
+  .hud b { color: var(--amber); font-weight: 700; }
+  .bar { display: inline-block; vertical-align: middle; width: 180px; height: 8px; margin-left: 12px; border-radius: 4px;
+         background: rgba(255,255,255,.18); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--amber); }
+
+  /* text */
+  .accent { position: absolute; left: 96px; top: 96px; width: 110px; height: 8px; background: var(--amber); border-radius: 4px; }
+  .title { position: absolute; left: 90px; top: 118px; font: 400 168px/0.92 A; letter-spacing: 2px; text-transform: uppercase;
+           text-shadow: 0 8px 40px rgba(0,0,0,.6); }
+  .title .y { color: var(--amber); }
+  .sub { position: absolute; left: 96px; top: 456px; width: 640px; font: 400 29px/1.35 P; color: #ddd8cb; }
+  .feats { position: absolute; left: 96px; top: 580px; width: 640px; }
+  .f { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 26px; }
+  .f .n { flex: none; width: 46px; height: 46px; border-radius: 10px; background: rgba(245,166,35,.14);
+          border: 1px solid rgba(245,166,35,.55); color: var(--amber); font: 400 26px/46px A; text-align: center; }
+  .f b { display: block; font: 700 23px P; letter-spacing: 1px; text-transform: uppercase; }
+  .f span { font: 400 19px/1.35 P; color: #c9c4b6; }
+  .foot { position: absolute; left: 96px; bottom: 66px; font: 500 20px P; color: #9d988b; letter-spacing: 1px; }
+  .foot b { color: #fff; font-weight: 700; }
+  .ver { position: absolute; left: 96px; bottom: 100px; font: 400 44px A; color: var(--amber); }
+</style></head>
+<body>
+  <div class="scene">
+    <div class="shot"></div>
+    <div class="ghost"></div>
+    <div class="fadeT"></div>
+    <div class="fadeB"></div>
+    <div class="fadeL"></div>
+    <div class="vign"></div>
+  </div>
+
+  <div class="level"></div><div class="levtag">LEVEL</div>
+  <div class="roll"></div>
+  <div class="angle">6&deg;<small>ROLL</small></div>
+
+  <div class="vf tl"></div><div class="vf tr"></div><div class="vf bl"></div><div class="vf br"></div>
+  <div class="hud">
+    <div>ROLL <b>INTO THE TURN</b></div>
+    <div>WIND SHAKE <span class="bar"><i style="width:72%"></i></span></div>
+  </div>
+
+  <div class="accent"></div>
+  <div class="title">Dynamic<br><span class="y">Camera</span></div>
+  <div class="sub">The chase camera leans into every turn and gets hit by the wind at top speed.</div>
+
+  <div class="feats">
+    <div class="f"><div class="n">1</div><div><b>Roll into turns</b><span>Up to 6&deg;, driven by how hard the car is actually turning</span></div></div>
+    <div class="f"><div class="n">2</div><div><b>Wind buffeting</b><span>Starts at 120 mph, full force at 190 mph. Jolts and camera thrown around the car</span></div></div>
+    <div class="f"><div class="n">3</div><div><b>Only where it belongs</b><span>Chase cameras only. Bumper, hood, replays and cutscenes stay untouched</span></div></div>
+  </div>
+
+  <div class="ver">v0.3.1</div>
+  <div class="foot"><b>NFS Most Wanted 2005</b> &middot; v1.3 &middot; ASI plugin &middot; Home key toggles in game</div>
+</body></html>

@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.3.1
+## 0.3.1 - first public release
+* No log file; the `Debug` setting is gone (development builds only: `./build.sh dev`).
+* `DynamicCamera.ini` is in English.
 * Shake from 120 mph (193 km/h), half at 155 mph, full at 190 mph (306 km/h); camera thrown around by up to 12 cm (was 8).
 
 ## 0.3.0
