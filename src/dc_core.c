@@ -5,8 +5,10 @@
  * Roll:  the car's sideways acceleration (change of its velocity, taken along the camera's own
  *        right axis, so no assumption about the game's world axes is needed) -> degrees of roll,
  *        faded in with speed, clamped and smoothed twice (acceleration, then roll).
- * Shake: three smooth sine sums per axis with frequencies that repeat every 100 s, so the
- *        motion never jumps; the amount grows with speed between two thresholds.
+ * Shake: buffeting like a strong head wind: smooth random jolts (value noise, ~11 Hz, plus a
+ *        slower ~3 Hz drift) on pitch, yaw and roll, and the camera itself thrown sideways and
+ *        up and down around the car. The noise repeats every 100 s, so it never jumps; the amount
+ *        grows linearly with speed between two thresholds.
  * Both are applied as rotations in view space (camera position is unchanged), M' = M * R.
  * Every smoothing step uses the real frame time, so 30, 60 and 144 fps look the same.
  */
@@ -61,11 +63,57 @@ static float follow(float dt, float tau)
     return 1.0f - dc_exp(-dt / tau);
 }
 
-static float wobble(float t, float f1, float f2, float f3, float p)
+/* 0 below a, 1 above b, straight line in between */
+static float lin(float v, float a, float b)
 {
-    return 0.55f * dc_sin(2.0f * PI * f1 * t + p)
-         + 0.30f * dc_sin(2.0f * PI * f2 * t + p * 1.7f + 1.3f)
-         + 0.15f * dc_sin(2.0f * PI * f3 * t + p * 2.3f + 2.9f);
+    if (b <= a) return v >= a ? 1.0f : 0.0f;
+    return clampf((v - a) / (b - a), 0.0f, 1.0f);
+}
+
+/* whole part of a non-negative float (x87, no C runtime helper) */
+static int trunc_i(float f)
+{
+    unsigned short cw, tr;
+    int r;
+    __asm__ volatile (
+        "fnstcw %[cw]\n\t"
+        "movw   %[cw], %%ax\n\t"
+        "orw    $0x0C00, %%ax\n\t"
+        "movw   %%ax, %[tr]\n\t"
+        "flds   %[f]\n\t"
+        "fldcw  %[tr]\n\t"
+        "fistpl %[r]\n\t"
+        "fldcw  %[cw]\n\t"
+        : [cw] "=m" (cw), [tr] "=m" (tr), [r] "=m" (r) : [f] "m" (f) : "eax");
+    return r;
+}
+
+/* random value in -1..1 for an integer */
+static float hrand(unsigned k)
+{
+    k ^= k >> 16; k *= 0x7FEB352Du;
+    k ^= k >> 15; k *= 0x846CA68Bu;
+    k ^= k >> 16;
+    return (float)(k & 0xFFFFu) / 32767.5f - 1.0f;
+}
+
+/* smooth random noise at f jolts per second; f*100 is whole, so it repeats every 100 s */
+static float vnoise(float t, float f, unsigned seed)
+{
+    float x = t * f, u, a, b;
+    int k = (int)(f * 100.0f + 0.5f), i = trunc_i(x);
+    if (k < 1) k = 1;
+    u = x - (float)i;
+    u = u * u * (3.0f - 2.0f * u);
+    a = hrand(seed * 0x9E3779B1u + (unsigned)(i % k));
+    b = hrand(seed * 0x9E3779B1u + (unsigned)((i + 1) % k));
+    return a + (b - a) * u;
+}
+
+/* wind buffeting: quick jolts over a slower drift, about -1..1 */
+static float buffet(float t, unsigned seed)
+{
+    return 0.65f * vnoise(t, 11.0f, seed) + 0.35f * vnoise(t, 3.0f, seed + 101u);
 }
 
 /* M = M * R, R = rotation by deg in the plane of view axes a -> b */
@@ -94,6 +142,7 @@ void dc_defaults(dc_settings *s)
     s->roll_direction = 1.0f;
     s->shake_on = 1;
     s->shake_strength = 0.9f;
+    s->shake_move = 0.08f;
     s->shake_start_speed = 225.0f;
     s->shake_full_speed = 320.0f;
     s->shake_frequency = 1.0f;
@@ -109,7 +158,7 @@ void dc_reset(dc_state *st)
 int dc_step(dc_state *st, const dc_settings *s, float dt, const float vel[3], float speed, int want,
             float m[4][4], dc_out *out)
 {
-    float kmh = speed * 3.6f, roll, pitch = 0.0f, yaw = 0.0f, amp, ysign;
+    float kmh = speed * 3.6f, roll, pitch = 0.0f, yaw = 0.0f, dx = 0.0f, dy = 0.0f, amp, move, ysign;
     int k, up = 0;
 
     if (!(dt == dt) || dt < 0.0f) dt = 0.0f;   /* NaN guard */
@@ -144,29 +193,38 @@ int dc_step(dc_state *st, const dc_settings *s, float dt, const float vel[3], fl
                                 -s->roll_max, s->roll_max);
             st->roll += (target - st->roll) * follow(dt, s->roll_smoothing);
         }
-        st->shake += ((s->shake_on ? ramp(kmh, s->shake_start_speed, s->shake_full_speed) : 0.0f) - st->shake)
-                     * follow(dt, 0.5f);
+        st->shake += ((s->shake_on ? lin(kmh, s->shake_start_speed, s->shake_full_speed) : 0.0f) - st->shake)
+                     * follow(dt, 0.4f);
         st->t += dt * clampf(s->shake_frequency, 0.0f, 5.0f);
         while (st->t >= 100.0f) st->t -= 100.0f;            /* every frequency is k/100 Hz */
     }
 
     roll = st->roll * st->fade;
-    amp = s->shake_strength * st->shake * st->fade;
+    amp  = s->shake_strength * st->shake * st->fade;
+    move = s->shake_move * st->shake * st->fade;
     if (amp > 0.0f) {
-        pitch = amp * wobble(st->t, 1.7f, 4.3f, 8.9f, 0.0f);
-        yaw   = amp * 0.6f * wobble(st->t, 1.3f, 3.7f, 7.1f, 2.1f);
-        roll += amp * 0.5f * wobble(st->t, 2.1f, 5.3f, 9.7f, 4.4f);
+        pitch = amp * buffet(st->t, 1u);
+        yaw   = amp * 0.8f * buffet(st->t, 2u);
+        roll += amp * 0.6f * buffet(st->t, 3u);
+    }
+    if (move > 0.0f) {
+        dx = move * buffet(st->t, 4u);
+        dy = move * buffet(st->t, 5u);
     }
 
     if (out) {
         out->roll = roll; out->pitch = pitch; out->yaw = yaw;
+        out->dx = dx; out->dy = dy; out->shake = st->shake * st->fade;
         out->lat_g = st->lat / G; out->up_axis = up; out->y_sign = (int)ysign;
     }
-    if (absf(roll) < 0.0005f && absf(pitch) < 0.0005f && absf(yaw) < 0.0005f) return 0;
+    if (absf(roll) < 0.0005f && absf(pitch) < 0.0005f && absf(yaw) < 0.0005f && dx == 0.0f && dy == 0.0f) return 0;
 
     /* roll: positive = camera turns clockwise around its forward axis when view Y is up */
     turn(m, 0, 1, roll * ysign);
     turn(m, 1, 2, pitch);
     turn(m, 2, 0, yaw);
+    /* move the camera in its own plane: shifting view-space coordinates by (dx, dy) */
+    m[3][0] += dx;
+    m[3][1] += dy;
     return 1;
 }

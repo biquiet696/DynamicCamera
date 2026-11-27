@@ -107,8 +107,19 @@ int main(void)
             if (i > 300) { if (fabsf(o.pitch) > mx) mx = fabsf(o.pitch); if (!first && fabsf(o.pitch - prev) > step) step = fabsf(o.pitch - prev); first = 0; }
             prev = o.pitch; }
         printf("shake at 330 km/h: max pitch %.3f deg, max change per frame %.4f deg\n", mx, step);
-        CHECK(mx > 0.44f && mx <= 0.9001f, "shake amplitude");
-        CHECK(step < 0.36f, "shake smooth");
+        CHECK(mx > 0.5f && mx <= 0.9001f, "shake amplitude");
+        CHECK(step < 0.5f, "shake has no jumps");
+        { dc_state s2; dc_reset(&s2); float mdx = 0, mdy = 0;
+          for (int i = 0; i < 60 * 20; i++) { float v = 330 / 3.6f, vel[3] = { v, 0, 0 };
+            cam(m); dc_step(&s2, &s, 1/60.f, vel, v, 1, m, &o);
+            if (i > 300) { if (fabsf(o.dx) > mdx) mdx = fabsf(o.dx); if (fabsf(o.dy) > mdy) mdy = fabsf(o.dy); } }
+          printf("camera thrown around by up to %.1f cm sideways, %.1f cm up/down\n", mdx * 100, mdy * 100);
+          CHECK(mdx > 0.04f && mdx <= 0.0801f && mdy > 0.04f && mdy <= 0.0801f, "camera movement");
+          /* half way between 225 and 320 km/h: about half the shake (linear) */
+          dc_reset(&s2); for (int i = 0; i < 300; i++) { float v = 272.5f / 3.6f, vel[3] = { v, 0, 0 };
+            cam(m); dc_step(&s2, &s, 1/60.f, vel, v, 1, m, &o); }
+          printf("at 272 km/h (170 mph) shake amount %.2f\n", o.shake);
+          CHECK(fabsf(o.shake - 0.5f) < 0.02f, "linear ramp"); }
         dc_reset(&st); mx = 0;
         for (int i = 0; i < 600; i++) { float v = 220 / 3.6f, vel[3] = { v, 0, 0 };
             cam(m); dc_step(&st, &s, 1/60.f, vel, v, 1, m, &o); if (fabsf(o.pitch) > mx) mx = fabsf(o.pitch); }

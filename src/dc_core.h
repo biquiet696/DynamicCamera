@@ -16,7 +16,8 @@ typedef struct dc_settings {
     float roll_direction;     /* 1 = lean into the turn, -1 = lean out */
     /* shake at speed */
     int   shake_on;
-    float shake_strength;     /* degrees at full shake */
+    float shake_strength;     /* degrees of jolting at full shake */
+    float shake_move;         /* metres the camera is thrown around at full shake */
     float shake_start_speed;  /* km/h */
     float shake_full_speed;   /* km/h */
     float shake_frequency;    /* 1 = default speed of the wobble */
@@ -34,6 +35,8 @@ typedef struct dc_state {
 
 typedef struct dc_out {
     float roll, pitch, yaw;   /* degrees applied this frame */
+    float dx, dy;             /* metres the camera was moved (view space) */
+    float shake;              /* shake amount 0..1 */
     float lat_g;              /* smoothed sideways g */
     int   up_axis, y_sign;
 } dc_out;

@@ -3,12 +3,12 @@
 Camera roll in turns and camera shake at speed for **Need for Speed: Most Wanted (2005) v1.3**.
 It's an ASI plugin. Settings are in `DynamicCamera.ini` (comments in Russian).
 
-> Status: **0.2.2, test build.** The defaults are meant to be subtle and still need tuning in game.
+> Status: **0.3.0, test build.** The defaults are meant to be subtle and still need tuning in game.
 
 ## What it does
 
 * **Roll.** In a turn, the chase camera leans into the turn (or out of it, if you set `Direction = -1`). The angle comes from how hard the car is turning: sideways g, worked out from the car's velocity. It fades in with speed, has a hard limit and is smoothed. A crash or a car reset does not kick the camera.
-* **Shake.** Above `StartSpeed`, the camera gets a slow, smooth wobble that grows up to `FullSpeed`. It's built from sine waves, not random per-frame jitter, so it does not flicker at high frame rates.
+* **Shake.** Above `StartSpeed`, the camera is buffeted as if by a strong head wind: quick jolts on pitch, yaw and roll, and the camera itself is thrown sideways and up and down around the car (`Move`). It grows evenly up to `FullSpeed`. The noise is smooth in time rather than random per frame, so it looks the same at any frame rate.
 * Both effects use the real frame time, so they look the same at 30, 60 and 144 fps.
 * Only the driving camera is changed, and only on the cameras listed in `Cameras`. NIS scenes, replays, menus, the rear-view mirror and photo mode are not touched. `ToggleKey` (Home by default) turns the effects on and off in game.
 

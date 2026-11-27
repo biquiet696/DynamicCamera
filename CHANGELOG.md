@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+* Shake reworked into wind buffeting: quick random jolts (~11 Hz) over a slower drift instead of a slow, even wobble, and the camera itself is thrown sideways and up and down around the car (new `Move`, 8 cm at full).
+* The shake now grows evenly (linearly) from StartSpeed to FullSpeed, so it is noticeable sooner.
+
 ## 0.2.2
 * Shake twice as strong: 0.9 degrees at full speed (was 0.45).
 

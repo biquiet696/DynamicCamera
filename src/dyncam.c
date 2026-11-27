@@ -179,6 +179,7 @@ static void load_settings(void)
 
     S.shake_on          = ini_int("SHAKE", "Enabled", 1);
     S.shake_strength    = ini_float("SHAKE", "Strength", S.shake_strength);
+    S.shake_move        = ini_float("SHAKE", "Move", S.shake_move);
     S.shake_start_speed = ini_float("SHAKE", "StartSpeed", S.shake_start_speed);
     S.shake_full_speed  = ini_float("SHAKE", "FullSpeed", S.shake_full_speed);
     S.shake_frequency   = ini_float("SHAKE", "Frequency", S.shake_frequency);
@@ -188,6 +189,8 @@ static void load_settings(void)
     if (S.roll_max > 15.0f) S.roll_max = 15.0f;
     if (S.shake_strength < 0.0f) S.shake_strength = 0.0f;
     if (S.shake_strength > 3.0f) S.shake_strength = 3.0f;
+    if (S.shake_move < 0.0f) S.shake_move = 0.0f;
+    if (S.shake_move > 0.5f) S.shake_move = 0.5f;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -227,9 +230,9 @@ void __cdecl dc_frame(float dt, const BYTE *mover, float *matrix)
         g_debug_timer += dt;
         if (g_debug_timer >= 1.0f) {
             g_debug_timer = 0.0f;
-            log_line("speed %d km/h, side g x100 %d, roll x100 %d deg, pitch x100 %d, yaw x100 %d",
+            log_line("speed %d km/h, side g x100 %d, roll x100 %d deg, shake %d%%, pitch x100 %d, yaw x100 %d, move %d/%d cm",
                      f2i(*(const float *)(anchor + ANCHOR_SPEED) * 3.6f), X100(o.lat_g), X100(o.roll),
-                     X100(o.pitch), X100(o.yaw));
+                     X100(o.shake), X100(o.pitch), X100(o.yaw), X100(o.dx), X100(o.dy));
         }
     }
 }
@@ -297,8 +300,8 @@ static void startup(HMODULE self)
              S.roll_on ? "on" : "off", X100(S.roll_strength) / 100, X100(S.roll_strength) % 100,
              X100(S.roll_max) / 100, X100(S.roll_max) % 100, f2i(S.roll_smoothing * 1000.0f),
              f2i(S.roll_min_speed), f2i(S.roll_full_speed), f2i(S.roll_direction));
-    log_line("shake: %s, %d.%02d deg, %d..%d km/h, frequency x100 %d", S.shake_on ? "on" : "off",
-             X100(S.shake_strength) / 100, X100(S.shake_strength) % 100,
+    log_line("shake: %s, %d.%02d deg, move %d cm, %d..%d km/h, frequency x100 %d", S.shake_on ? "on" : "off",
+             X100(S.shake_strength) / 100, X100(S.shake_strength) % 100, X100(S.shake_move),
              f2i(S.shake_start_speed), f2i(S.shake_full_speed), X100(S.shake_frequency));
     log_line("cameras mask %08lX, toggle key 0x%02X, debug %d", G.pov_mask, G.toggle_key, G.debug);
     log_line("hooked the driving camera at %08lX", SITE_CALL);
