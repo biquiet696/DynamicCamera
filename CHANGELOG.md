@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2
+* Shake twice as strong: 0.9 degrees at full speed (was 0.45).
+
 ## 0.2.1
 * Shake starts at 225 km/h (140 mph) and grows up to full strength at 320 km/h (200 mph); strength 0.45 degrees (was 0.35).
 

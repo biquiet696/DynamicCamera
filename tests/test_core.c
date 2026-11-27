@@ -98,7 +98,7 @@ int main(void)
         printf("teleport: max roll %.4f deg\n", mx);
         CHECK(mx < 0.01f, "teleport ignored");
     }
-    /* shake: bounded, smooth, scales with speed (0.45 deg at 320 km/h and above) */
+    /* shake: bounded, smooth, scales with speed (0.9 deg at 320 km/h and above) */
     dc_defaults(&s); s.roll_on = 0;
     {
         dc_state st; dc_reset(&st); float mx = 0, step = 0, prev = 0; int first = 1;
@@ -107,8 +107,8 @@ int main(void)
             if (i > 300) { if (fabsf(o.pitch) > mx) mx = fabsf(o.pitch); if (!first && fabsf(o.pitch - prev) > step) step = fabsf(o.pitch - prev); first = 0; }
             prev = o.pitch; }
         printf("shake at 330 km/h: max pitch %.3f deg, max change per frame %.4f deg\n", mx, step);
-        CHECK(mx > 0.22f && mx <= 0.4501f, "shake amplitude");
-        CHECK(step < 0.18f, "shake smooth");
+        CHECK(mx > 0.44f && mx <= 0.9001f, "shake amplitude");
+        CHECK(step < 0.36f, "shake smooth");
         dc_reset(&st); mx = 0;
         for (int i = 0; i < 600; i++) { float v = 220 / 3.6f, vel[3] = { v, 0, 0 };
             cam(m); dc_step(&st, &s, 1/60.f, vel, v, 1, m, &o); if (fabsf(o.pitch) > mx) mx = fabsf(o.pitch); }
