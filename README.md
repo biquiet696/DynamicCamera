@@ -1,6 +1,6 @@
 # Dynamic Camera
 
-![Dynamic Camera](assets/poster.png)
+![Dynamic Camera](assets/poster.jpg)
 
 Camera roll in turns and wind buffeting at speed for **Need for Speed: Most Wanted (2005) v1.3**.
 It's an ASI plugin, configured in `DynamicCamera.ini`.
@@ -12,6 +12,19 @@ It's an ASI plugin, configured in `DynamicCamera.ini`.
 * **Chase cameras only.** Only the near and far chase cameras get the effects by default. Bumper, hood, replays, cutscenes, menus, the rear-view mirror and photo mode are untouched.
 * **Same feel at any frame rate.** Everything runs on real frame time, so 30, 60 and 144 fps look the same.
 * **Home** turns the effects on and off in game.
+
+## Screenshots
+
+Taken in game with the mod at its default settings; the horizon tilt is the camera leaning into the turn.
+
+![Wind farm, 132 mph](assets/screens/windmills.jpg)
+![Toll booth, 133 mph](assets/screens/tollbooth.jpg)
+![Turn at 131 mph](assets/screens/turn.jpg)
+![Highway, 152 mph](assets/screens/highway.jpg)
+
+## Download
+
+Get `DynamicCamera_v0.3.1.zip` from [Releases](https://github.com/biquiet696/DynamicCamera/releases).
 
 ## Install
 

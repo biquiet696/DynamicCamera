@@ -1,0 +1,32 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LLVM
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm
+      - name: Build DynamicCamera.asi
+        run: ./build.sh
+      - name: Maths tests
+        run: ./tests/run.sh
+      - name: Check the import table (kernel32 and user32 only)
+        run: |
+          llvm-readobj --coff-imports build/DynamicCamera.asi | grep 'Name:' | sort -u | tee imports.txt
+          ! grep -v -E 'kernel32.dll|user32.dll' imports.txt
+      - name: Package
+        run: |
+          mkdir -p pkg/scripts
+          cp build/DynamicCamera.asi dist/DynamicCamera.ini pkg/scripts/
+          cp README.md CHANGELOG.md LICENSE pkg/
+          (cd pkg && zip -r ../DynamicCamera.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DynamicCamera
+          path: DynamicCamera.zip
